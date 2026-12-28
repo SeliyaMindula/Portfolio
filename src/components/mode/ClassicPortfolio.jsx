@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import CustomCursor from "../common/CustomCursor";
 import Header from "../header/Header";
 import Home from "../home/Home";
 import About from "../about/About";
@@ -24,7 +23,6 @@ const ClassicPortfolio = () => {
 
   return (
     <>
-      <CustomCursor />
       <Header />
       <WebglNotice />
       <main className="pb-14 md:pb-0">

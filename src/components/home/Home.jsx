@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import profileImg from "../../assets/profile.jpg";
 import { useTypewriter } from "../../hooks/useTypewriter";
@@ -8,10 +8,7 @@ import { preloadGame, usePortfolioMode } from "../../context/PortfolioModeContex
 import MagneticButton from "../ui/MagneticButton";
 import RevealText from "../ui/RevealText";
 import AnimatedBackground from "../common/AnimatedBackground";
-import WebGLGuard from "../common/WebGLGuard";
 import { Container } from "../ui/Section";
-
-const ParticleField = lazy(() => import("../common/ParticleField"));
 
 const SendIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -44,13 +41,6 @@ const Home = () => {
   return (
     <section id="home" className="relative min-h-screen flex items-center overflow-hidden pt-24 md:pt-28 pb-12">
       <AnimatedBackground />
-      {!prefersReducedMotion && (
-        <WebGLGuard>
-          <Suspense fallback={null}>
-            <ParticleField />
-          </Suspense>
-        </WebGLGuard>
-      )}
 
       <Container>
         <div className="grid items-center gap-10 md:grid-cols-[auto_1fr_1.2fr] md:gap-8">
@@ -75,15 +65,9 @@ const Home = () => {
             {...fadeUp(0.25, prefersReducedMotion)}
             className="order-1 md:order-none flex justify-center"
           >
-            <div
-              className={`relative ${prefersReducedMotion ? "" : "animate-float"}`}
-            >
-              <div className="absolute -inset-3 rounded-full bg-accent-gradient opacity-30 blur-2xl hidden dark:block" />
-              <div
-                className={`relative h-[200px] w-[200px] md:h-[300px] md:w-[300px] overflow-hidden border-4 border-[#fafafa] bg-white/40 dark:border-ink-950 dark:bg-white/5 rounded-[60%_40%_30%_70%/60%_30%_70%_40%] ${
-                  prefersReducedMotion ? "" : "animate-profile-morph"
-                }`}
-              >
+            <div className="relative">
+              <div className="absolute -inset-3 rounded-full bg-accent-gradient opacity-20 blur-2xl hidden dark:block" />
+              <div className="relative h-[200px] w-[200px] md:h-[300px] md:w-[300px] overflow-hidden rounded-full border-4 border-white bg-white/40 shadow-lg ring-1 ring-black/5 dark:border-ink-900 dark:bg-white/5 dark:ring-white/10">
                 <img
                   src={profileImg}
                   alt="Seliya Kumanayaka"

@@ -1,5 +1,5 @@
 import React from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import AboutImg from "../../assets/about.png";
 import CV from "../../assets/SeliyaCV.pdf";
 import { ABOUT_STATS, PROFILE } from "../../data/portfolio";
@@ -20,10 +20,6 @@ const DownloadIcon = () => (
 );
 
 const About = () => {
-  const imgRef = React.useRef(null);
-  const prefersReducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: imgRef, offset: ["start end", "end start"] });
-  const parallaxY = useTransform(scrollYProgress, [0, 1], [prefersReducedMotion ? 0 : -24, prefersReducedMotion ? 0 : 24]);
 
   return (
     <Section id="about">
@@ -31,13 +27,13 @@ const About = () => {
 
       <Container className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
         <SectionReveal direction="left" delay={0.1}>
-          <motion.div ref={imgRef} style={{ y: parallaxY }}>
+          <div>
             <img
               src={AboutImg}
               alt="Seliya Kumanayaka"
               className="mx-auto w-64 md:w-80 rounded-2xl transition-transform hover:scale-[1.02]"
             />
-          </motion.div>
+          </div>
         </SectionReveal>
 
         <SectionReveal direction="right" delay={0.2}>

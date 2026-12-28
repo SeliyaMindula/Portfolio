@@ -3,8 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 import { PROFILE } from "./data/portfolio";
 
-jest.mock("./components/common/ParticleField", () => () => null);
-jest.mock("./components/common/MorphBlobCanvas", () => () => null);
 
 describe("App", () => {
   beforeEach(() => {

@@ -1,77 +1,30 @@
-import React, { useRef } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
-import { usePointerFine } from "../../hooks/usePointerFine";
+import React from "react";
 
 const variants = {
-  primary:
-    "bg-accent-gradient text-white hover:shadow-md hover:shadow-indigo-500/25 dark:hover:shadow-glow",
+  primary: "bg-accent-gradient text-white shadow-sm hover:shadow-md hover:shadow-indigo-500/25 hover:brightness-110",
   ghost:
-    "bg-transparent border border-zinc-300 text-zinc-800 hover:border-indigo-600 dark:border-indigo-400/40 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:shadow-glow-sm",
+    "bg-transparent border border-zinc-300 text-zinc-800 hover:border-indigo-600 hover:text-indigo-700 dark:border-indigo-400/40 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:text-white",
 };
 
-const MAX_PULL = 10;
-
 /**
- * Button/link with a magnetic cursor-follow pull on fine-pointer devices.
- * Replaces the old static Button component; same public API.
+ * Primary/ghost button or link used across the classic portfolio.
+ * (Name kept from the earlier magnetic version so callers are unchanged.)
  */
-const MagneticButton = ({
-  variant = "primary",
-  href,
-  download,
-  children,
-  className = "",
-  type = "button",
-  ...props
-}) => {
-  const ref = useRef(null);
-  const isFinePointer = usePointerFine();
-  const prefersReducedMotion = useReducedMotion();
-  const magneticEnabled = isFinePointer && !prefersReducedMotion;
-
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 300, damping: 20, mass: 0.5 });
-  const y = useSpring(rawY, { stiffness: 300, damping: 20, mass: 0.5 });
-
-  const handlePointerMove = (event) => {
-    if (!magneticEnabled || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const relX = event.clientX - (rect.left + rect.width / 2);
-    const relY = event.clientY - (rect.top + rect.height / 2);
-    rawX.set((relX / (rect.width / 2)) * MAX_PULL);
-    rawY.set((relY / (rect.height / 2)) * MAX_PULL);
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-  };
-
-  const classes = `relative inline-flex items-center gap-2 px-6 md:px-8 py-3.5 md:py-4 rounded-2xl font-semibold transition-colors duration-300 ${variants[variant]} ${className}`;
-
-  const sharedProps = {
-    ref,
-    style: { x, y },
-    onPointerMove: handlePointerMove,
-    onPointerLeave: handlePointerLeave,
-    whileTap: { scale: 0.96 },
-    className: classes,
-    ...props,
-  };
+const MagneticButton = ({ variant = "primary", href, download, children, className = "", type = "button", ...props }) => {
+  const classes = `relative inline-flex items-center gap-2 px-6 md:px-8 py-3.5 md:py-4 rounded-2xl font-semibold transition duration-200 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-ink-950 ${variants[variant]} ${className}`;
 
   if (href) {
     return (
-      <motion.a href={href} download={download} {...sharedProps}>
+      <a href={href} download={download} className={classes} {...props}>
         {children}
-      </motion.a>
+      </a>
     );
   }
 
   return (
-    <motion.button type={type} {...sharedProps}>
+    <button type={type} className={classes} {...props}>
       {children}
-    </motion.button>
+    </button>
   );
 };
 

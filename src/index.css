@@ -13,15 +13,6 @@
   }
 }
 
-@layer utilities {
-  /* !important is required: browser defaults set an explicit `cursor` on
-     links/buttons/inputs, which otherwise overrides the inherited `none`. */
-  .cursor-none-fine,
-  .cursor-none-fine * {
-    cursor: none !important;
-  }
-}
-
 /* Landing selector: receding neon grid floor. */
 .landing-grid {
   background-image: linear-gradient(rgba(129, 140, 248, 0.35) 1px, transparent 1px),
