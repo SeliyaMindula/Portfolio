@@ -8,8 +8,9 @@ const RADIUS = 56;
  * plus Interact and Sprint buttons. Writes straight into the shared input
  * ref so no React state changes per touch move.
  */
-const MobileControls = ({ inputRef, store, onInteract }) => {
+const MobileControls = ({ inputRef, store, onInteract, onFire }) => {
   const canInteract = useStoreValue(store, (s) => Boolean(s.targetId));
+  const shooting = useStoreValue(store, (s) => s.rangeStatus === "running");
   const knobRef = useRef(null);
   const stickId = useRef(null);
   const stickCentre = useRef({ x: 0, y: 0 });
@@ -85,6 +86,18 @@ const MobileControls = ({ inputRef, store, onInteract }) => {
       </div>
 
       <div className="absolute bottom-10 right-6 flex flex-col items-end gap-3">
+        {shooting && (
+          <button
+            type="button"
+            onPointerDown={(event) => {
+              event.stopPropagation();
+              onFire();
+            }}
+            className="h-24 w-24 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 text-base font-black uppercase tracking-wider text-white shadow-lg shadow-emerald-500/40 active:scale-95"
+          >
+            Fire
+          </button>
+        )}
         <button
           type="button"
           onPointerDown={(event) => {

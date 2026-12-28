@@ -10,6 +10,8 @@ import ExperienceRoom from "./rooms/ExperienceRoom";
 import ProjectsRoom from "./rooms/ProjectsRoom";
 import SkillsRoom from "./rooms/SkillsRoom";
 import WelcomeRoom from "./rooms/WelcomeRoom";
+import NatureRange from "./rooms/NatureRange";
+import RangeGame from "./RangeGame";
 import { DECOR_BOUNDS, EYE_HEIGHT, WALL_BOUNDS } from "./world/layout";
 
 const ROOM_COMPONENTS = {
@@ -19,6 +21,7 @@ const ROOM_COMPONENTS = {
   projects: ProjectsRoom,
   education: EducationRoom,
   contact: ContactRoom,
+  range: NatureRange,
 };
 
 /**
@@ -152,6 +155,7 @@ const GameCanvas = ({
   playerRef,
   settingsRef,
   invalidateRef,
+  sfx,
   debug,
   onReady,
   onContextLost,
@@ -185,7 +189,7 @@ const GameCanvas = ({
       dpr={quality.dpr}
       shadows={quality.shadows ? "soft" : false}
       gl={{ antialias: quality.antialias, powerPreference: "high-performance", stencil: false }}
-      camera={{ fov: 72, near: 0.12, far: 60, position: [p.x, EYE_HEIGHT, p.z] }}
+      camera={{ fov: 72, near: 0.12, far: 130, position: [p.x, EYE_HEIGHT, p.z] }}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05;
       }}
@@ -205,6 +209,7 @@ const GameCanvas = ({
           playerRef={playerRef}
           settingsRef={settingsRef}
         />
+        <RangeGame phaseRef={phaseRef} inputRef={inputRef} sfx={sfx} />
         <AdaptiveResolution range={quality.dpr} store={store} />
         <InvalidateBridge invalidateRef={invalidateRef} />
         <ResponsiveFov />

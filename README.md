@@ -3,7 +3,7 @@
 Personal portfolio with two ways to browse the same content:
 
 - **Classic portfolio**: the original fast, scrollable single page (Home, About, Skills, Projects, Qualifications, Contact).
-- **Explore in 3D**: a first-person walk through a futuristic developer workspace with six rooms: Welcome, Technical Skills, Experience, Projects, Education and Contact.
+- **Explore in 3D**: a first-person walk through a futuristic developer workspace with six rooms: Welcome, Technical Skills, Experience, Projects, Education and Contact. Through the atrium's south door is the **Waterfall Range**, an outdoor valley with a waterfall and a 45-second target-practice mini game (best score saved in the browser).
 
 Live site: https://seliyamindula.github.io/Portfolio/
 
@@ -35,6 +35,7 @@ The CV file is `src/assets/SeliyaCV.pdf`.
 | W A S D move, mouse look (pointer lock) | Left joystick to move |
 | Shift sprint, ← → turn without a mouse | Drag anywhere to look, Sprint toggle |
 | E interact / close panel | Interact button |
+| Click, F or Space fire (Waterfall Range game) | Fire button |
 | Esc or M pause menu (fast travel, settings, exit) | Menu and Exit 3D buttons |
 
 ## Architecture
@@ -52,11 +53,14 @@ src/
       GameCanvas.jsx              R3F canvas, adaptive resolution, shader pre-compile, context-loss handling
       FirstPersonController.jsx   movement, look, collisions, interaction targeting
       Environment.jsx             floor, instanced walls and neon trims, lights, environment map
-      rooms/                      WelcomeRoom, SkillsRoom, ExperienceRoom, ProjectsRoom, EducationRoom, ContactRoom
+      rooms/                      WelcomeRoom, SkillsRoom, ExperienceRoom, ProjectsRoom, EducationRoom, ContactRoom,
+                                  NatureRange (sky, terrain, trees, cliffs, pond, waterfall shaders)
+      RangeGame.jsx               target-practice round: targets, hit detection, blaster, tracer, bursts
       ui/                         LoadingScreen, BriefingScreen, GameHUD (+ minimap), PauseMenu,
                                   InteractionPanel, MobileControls
-      engine/                     collision, interaction, procedural textures, shared materials, quality presets
-      world/                      floor plan (layout.js) and data-driven stations (stations.js)
+      engine/                     collision, interaction, procedural textures, shared materials, quality presets,
+                                  range rules (range.js), synthesised Web Audio sound (audio.js)
+      world/                      floor plan (layout.js), data-driven stations (stations.js), outdoor layout (nature.js)
 ```
 
 Design decisions:

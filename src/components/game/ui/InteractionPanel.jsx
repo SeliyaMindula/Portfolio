@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import CV from "../../../assets/SeliyaCV.pdf";
+import { ROUND_SECONDS, accuracy } from "../engine/range";
 import { ROOMS, roomById } from "../world/layout";
 
 const CV_FILE_NAME = "Seliya-Mindula-Kumanayaka-CV.pdf";
@@ -89,8 +90,67 @@ const ContactList = ({ links }) => {
   );
 };
 
+/** Rules, start button and (after a round) results for the target range. */
+const RangeBody = ({ store, touch, onStartRange, accent }) => {
+  const s = store.get();
+  const finished = s.rangeStatus === "finished";
+  return (
+    <>
+      {finished ? (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-testid="range-results">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Round complete</p>
+          <p className="mt-1 font-mono text-4xl font-black text-white">{s.rangeScore}</p>
+          {s.rangeBestNew && <p className="mt-1 text-sm font-semibold text-amber-200">New best score!</p>}
+          <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {[
+              ["Hits", s.rangeHits],
+              ["Accuracy", `${accuracy(s.rangeHits, s.rangeShots)}%`],
+              ["Best", s.rangeBest],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-white/10 p-2">
+                <dt className="text-[11px] uppercase tracking-wider text-slate-400">{label}</dt>
+                <dd className="mt-0.5 font-mono text-lg font-bold" style={{ color: accent }}>
+                  {value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm leading-relaxed text-slate-300">
+          Training targets float up over the pond. Hit as many as you can in {ROUND_SECONDS} seconds. Consecutive hits
+          build a combo worth up to ×5 points; a miss resets it.
+        </p>
+      )}
+      <ul className="mt-4 space-y-1.5 text-sm text-slate-400">
+        {touch ? (
+          <>
+            <li>Drag to aim with the centre crosshair.</li>
+            <li>Tap the Fire button to shoot.</li>
+          </>
+        ) : (
+          <>
+            <li>Aim with the mouse (or arrow keys).</li>
+            <li>Click, F or Space to fire.</li>
+          </>
+        )}
+      </ul>
+      {!finished && s.rangeBest > 0 && (
+        <p className="mt-3 text-sm text-slate-400">
+          Your best: <span className="font-mono font-semibold text-slate-100">{s.rangeBest}</span>
+        </p>
+      )}
+      <div className="mt-6">
+        <button type="button" onClick={onStartRange} className={primaryBtn} data-testid="range-start">
+          <i className="bx bx-target-lock text-base" aria-hidden="true" /> {finished ? "Play again" : "Start round"}
+        </button>
+      </div>
+    </>
+  );
+};
+
 /** Body content for each kind of station. */
-const PanelBody = ({ station, accent, onTravel, onClassic, contactLinks }) => {
+const PanelBody = ({ station, accent, onTravel, onClassic, contactLinks, store, touch, onStartRange }) => {
   const { data } = station;
 
   switch (station.kind) {
@@ -222,6 +282,8 @@ const PanelBody = ({ station, accent, onTravel, onClassic, contactLinks }) => {
           </div>
         </>
       );
+    case "range":
+      return <RangeBody store={store} touch={touch} onStartRange={onStartRange} accent={accent} />;
     case "cv":
       return (
         <>
@@ -244,13 +306,14 @@ const KICKERS = {
   education: () => "Education",
   contact: () => "Contact",
   cv: () => "Curriculum vitae",
+  range: () => "Mini game",
 };
 
 /**
  * Readable HTML panel over the 3D scene. Side drawer on desktop, bottom
  * sheet on phones. Esc or E closes it; arrow buttons browse siblings.
  */
-const InteractionPanel = ({ station, siblings, onSelect, onClose, onTravel, onClassic, contactLinks }) => {
+const InteractionPanel = ({ station, siblings, onSelect, onClose, onTravel, onClassic, contactLinks, store, touch, onStartRange }) => {
   const closeRef = useRef(null);
   const reduced = useReducedMotion();
   const accent = roomById(station.room).accent;
@@ -302,7 +365,16 @@ const InteractionPanel = ({ station, siblings, onSelect, onClose, onTravel, onCl
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-          <PanelBody station={station} accent={accent} onTravel={onTravel} onClassic={onClassic} contactLinks={contactLinks} />
+          <PanelBody
+            station={station}
+            accent={accent}
+            onTravel={onTravel}
+            onClassic={onClassic}
+            contactLinks={contactLinks}
+            store={store}
+            touch={touch}
+            onStartRange={onStartRange}
+          />
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-white/10 px-6 py-3 text-xs text-slate-400">

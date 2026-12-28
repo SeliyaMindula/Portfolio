@@ -73,6 +73,15 @@ const PauseMenu = ({ zone, settings, qualityId, onResume, onTravel, onSettings, 
             />
           </label>
           <label className="flex items-center justify-between gap-4">
+            <span className="text-slate-300">Sound</span>
+            <input
+              type="checkbox"
+              checked={settings.sound}
+              onChange={(event) => onSettings({ sound: event.target.checked })}
+              className="h-4 w-4 accent-indigo-400"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-4">
             <span className="text-slate-300">Show minimap</span>
             <input
               type="checkbox"
@@ -103,7 +112,7 @@ const PauseMenu = ({ zone, settings, qualityId, onResume, onTravel, onSettings, 
         </div>
 
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-          <p className="text-xs text-slate-500">WASD move · Mouse look · E interact · Shift sprint</p>
+          <p className="text-xs text-slate-500">WASD move · Mouse look · E interact · Shift sprint · Click/F fire</p>
           <button
             type="button"
             onClick={onExit}

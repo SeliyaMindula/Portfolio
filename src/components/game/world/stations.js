@@ -36,6 +36,7 @@ const KIND_SIZE = {
   contact: { width: 2.0, depth: 1.0 },
   cv: { width: 1.4, depth: 0.9 },
   portal: { width: 3.0, depth: 0.6 },
+  range: { width: 1.9, depth: 0.9 },
 };
 
 const station = (config) => {
@@ -255,6 +256,22 @@ const buildContact = () => [
   }),
 ];
 
+// Console that starts the target-practice mini game. Faces the doorway, so a
+// visitor reading it is already looking out over the target field.
+const buildRange = () => [
+  station({
+    id: "range",
+    kind: "range",
+    room: "range",
+    x: -2.6,
+    z: 13.2,
+    rotation: Math.PI,
+    title: "Waterfall Target Range",
+    hint: "Press E to play the target range",
+    data: {},
+  }),
+];
+
 export const buildStations = () => [
   ...buildWelcome(),
   ...buildSkills(),
@@ -262,6 +279,7 @@ export const buildStations = () => [
   ...buildProjects(),
   ...buildEducation(),
   ...buildContact(),
+  ...buildRange(),
 ];
 
 export const STATIONS = buildStations();

@@ -102,7 +102,7 @@ const ModeLanding = () => {
             icon="bx-cube-alt"
             badge="Interactive"
             title="Explore in 3D"
-            text="Walk through a first-person developer workspace. Each room holds part of my story: skills, experience, projects, education and contact."
+            text="Walk through a first-person developer workspace. Each room holds part of my story: skills, experience, projects, education and contact. Then step outside for a target-practice game by a waterfall."
             meta="Enter the workspace"
           />
           <OptionCard

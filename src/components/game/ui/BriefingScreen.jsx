@@ -36,8 +36,8 @@ const BriefingScreen = ({ touch, onStart, onClassic }) => {
           Welcome to my 3D workspace
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          Walk through six rooms covering my skills, experience, projects, education and contact details. Glowing
-          displays are interactive.
+          Walk through six rooms covering my skills, experience, projects, education and contact details, then step
+          outside to the Waterfall Range for a quick target-practice game. Glowing displays are interactive.
         </p>
 
         {touch ? (
@@ -45,6 +45,7 @@ const BriefingScreen = ({ touch, onStart, onClassic }) => {
             <Row keys={<Key wide>Left thumb</Key>} label="Joystick to move" />
             <Row keys={<Key wide>Drag</Key>} label="Look around" />
             <Row keys={<Key wide>Interact</Key>} label="Open the display you face" />
+            <Row keys={<Key wide>Fire</Key>} label="Shoot in the Waterfall Range game" />
             <Row keys={<Key wide>Menu</Key>} label="Fast travel and settings" />
           </ul>
         ) : (
@@ -63,6 +64,15 @@ const BriefingScreen = ({ touch, onStart, onClassic }) => {
             <Row keys={<Key wide>Mouse</Key>} label="Look around" />
             <Row keys={<Key>E</Key>} label="Interact" />
             <Row keys={<Key wide>Shift</Key>} label="Sprint" />
+            <Row
+              keys={
+                <>
+                  <Key wide>Click</Key>
+                  <Key>F</Key>
+                </>
+              }
+              label="Fire (in the Waterfall Range game)"
+            />
             <Row
               keys={
                 <>

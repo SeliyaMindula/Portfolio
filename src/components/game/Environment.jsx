@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo } from "react";
-import { useThree } from "@react-three/fiber";
-import { PMREMGenerator } from "three";
+import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Color, PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { useGame } from "./GameContext";
 import { InstancedBoxes, Sign } from "./rooms/parts";
@@ -12,14 +12,46 @@ import {
   WALLS,
   WALL_HEIGHT,
   WALL_THICKNESS,
-  WORLD,
+  INDOOR,
   roomAt,
+  roomById,
 } from "./world/layout";
 
-const WORLD_W = WORLD.maxX - WORLD.minX;
-const WORLD_D = WORLD.maxZ - WORLD.minZ;
-const CENTER_X = (WORLD.minX + WORLD.maxX) / 2;
-const CENTER_Z = (WORLD.minZ + WORLD.maxZ) / 2;
+// Indoor floor/ceiling stop at the facade (z = 8) so they never overlap the outdoor terrain.
+const FLOOR_MIN_Z = INDOOR.minZ - 0.5;
+const WORLD_W = INDOOR.maxX - INDOOR.minX + 1;
+const WORLD_D = INDOOR.maxZ - FLOOR_MIN_Z;
+const CENTER_X = (INDOOR.minX + INDOOR.maxX) / 2;
+const CENTER_Z = (FLOOR_MIN_Z + INDOOR.maxZ) / 2;
+
+const INDOOR_FOG = { color: new Color("#04060c"), near: 16, far: 42, env: 0.28 };
+const OUTDOOR_FOG = { color: new Color("#c3d3d6"), near: 22, far: 75, env: 0.7 };
+
+/**
+ * Blends fog and ambient reflections between the dark building and the
+ * daylight Waterfall Range as the visitor walks between them.
+ */
+const AtmosphereBlend = () => {
+  const { scene } = useThree();
+  const { store } = useGame();
+  const blend = useRef(roomById(store.get().zone)?.outdoor ? 1 : 0);
+  const applied = useRef(false);
+  const color = useMemo(() => new Color(), []);
+  useFrame((_, delta) => {
+    const target = roomById(store.get().zone)?.outdoor ? 1 : 0;
+    const t = blend.current + (target - blend.current) * Math.min(1, delta * 2.5);
+    if (applied.current && Math.abs(t - blend.current) < 0.0005) return;
+    applied.current = true;
+    blend.current = t;
+    if (scene.fog) {
+      scene.fog.color.copy(color.copy(INDOOR_FOG.color).lerp(OUTDOOR_FOG.color, t));
+      scene.fog.near = INDOOR_FOG.near + (OUTDOOR_FOG.near - INDOOR_FOG.near) * t;
+      scene.fog.far = INDOOR_FOG.far + (OUTDOOR_FOG.far - INDOOR_FOG.far) * t;
+    }
+    scene.environmentIntensity = INDOOR_FOG.env + (OUTDOOR_FOG.env - INDOOR_FOG.env) * t;
+  });
+  return null;
+};
 
 /** Image-based lighting from three's procedural studio room (no HDR download). */
 const SceneSetup = ({ quality }) => {
@@ -48,6 +80,7 @@ const SceneSetup = ({ quality }) => {
     <>
       <color attach="background" args={["#04060c"]} />
       <fog attach="fog" args={["#04060c", 16, 42]} />
+      <AtmosphereBlend />
     </>
   );
 };
@@ -74,7 +107,7 @@ const Lighting = ({ quality }) => (
       <object3D attach="target" position={[CENTER_X, 0, CENTER_Z]} />
     </directionalLight>
     {quality.pointLights &&
-      ROOMS.map((room) => (
+      ROOMS.filter((room) => !room.outdoor).map((room) => (
         <pointLight
           key={room.id}
           position={[(room.minX + room.maxX) / 2, WALL_HEIGHT - 0.6, (room.minZ + room.maxZ) / 2]}
@@ -94,11 +127,12 @@ const useTrimBoxes = () =>
     const colors = [];
     const offset = WALL_THICKNESS / 2 + 0.012;
     // Room boundaries a single wall segment can span; trims are split there.
-    const cutsX = [-8, 8];
+    const cutsX = [-12, -8, 8, 12];
     const cutsZ = [-8];
     const pad = WALL_THICKNESS / 2;
 
     WALLS.solid.forEach((wall) => {
+      if (wall.hidden) return;
       const alongX = wall.sx > wall.sz;
       const centre = alongX ? wall.cx : wall.cz;
       const half = (alongX ? wall.sx : wall.sz) / 2;
@@ -178,7 +212,7 @@ const useCeilingLights = () =>
   useMemo(() => {
     const boxes = [];
     const colors = [];
-    ROOMS.forEach((room) => {
+    ROOMS.filter((room) => !room.outdoor).forEach((room) => {
       const cx = (room.minX + room.maxX) / 2;
       const cz = (room.minZ + room.maxZ) / 2;
       const depth = room.maxZ - room.minZ - 4;
@@ -193,7 +227,7 @@ const useCeilingLights = () =>
 const Environment = () => {
   const { resources, quality } = useGame();
   const { materials, geometries } = resources;
-  const walls = useMemo(() => [...WALLS.solid, ...WALLS.lintels], []);
+  const walls = useMemo(() => [...WALLS.solid.filter((wall) => !wall.hidden), ...WALLS.lintels], []);
   const trims = useTrimBoxes();
   const frames = useDoorFrames();
   const frameColors = useMemo(() => frames.map(() => "#c7d2fe"), [frames]);
@@ -209,7 +243,7 @@ const Environment = () => {
         material={materials.floor}
         rotation={[-Math.PI / 2, 0, 0]}
         position={[CENTER_X, 0, CENTER_Z]}
-        scale={[WORLD_W + 1, WORLD_D + 1, 1]}
+        scale={[WORLD_W, WORLD_D, 1]}
         receiveShadow={quality.shadows}
       />
       <mesh
@@ -217,7 +251,7 @@ const Environment = () => {
         material={materials.ceiling}
         rotation={[Math.PI / 2, 0, 0]}
         position={[CENTER_X, WALL_HEIGHT, CENTER_Z]}
-        scale={[WORLD_W + 1, WORLD_D + 1, 1]}
+        scale={[WORLD_W, WORLD_D, 1]}
       />
 
       <InstancedBoxes boxes={walls} material={materials.wall} receiveShadow={quality.shadows} />

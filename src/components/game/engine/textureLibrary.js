@@ -25,6 +25,7 @@ export const FACE_SIZE = {
   cv: [0.9, 1.2],
   stat: [1.3, 1.3],
   welcomeBoard: [3.4, 1.7],
+  range: [1.7, 0.9],
   sign: [2.6, 0.65],
 };
 
@@ -64,7 +65,7 @@ const stationJob = (station) => {
           accent,
           kicker: "Workspace map",
           title: "Explore",
-          lines: ["Skills  ←  west", "Experience  →  east", "Projects  ↑  north", "Education & Contact", "beyond Projects"],
+          lines: ["Skills  ←  west", "Experience  →  east", "Projects  ↑  north", "Waterfall Range  ↓  south", "Education & Contact beyond Projects"],
           footer: "E — open map",
         },
       };
@@ -118,6 +119,18 @@ const stationJob = (station) => {
           kicker: "Get in touch",
           title: "Contact",
           lines: data.links.slice(0, 3).map((link) => `${link.label}: ${link.value}`),
+        },
+      };
+    case "range":
+      return {
+        face: "range",
+        paint: paintPanel,
+        props: {
+          accent,
+          kicker: "Mini game",
+          title: "Target Range",
+          lines: ["Hit the floating targets", "before the timer runs out"],
+          footer: "E / Interact to play",
         },
       };
     case "cv":

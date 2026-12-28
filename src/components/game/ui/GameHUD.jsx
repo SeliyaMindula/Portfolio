@@ -89,18 +89,86 @@ const DebugStats = ({ store }) => {
   );
 };
 
+/** Countdown, timer, score and combo for the Waterfall Range round. */
+const RangeHUD = ({ store }) => {
+  const status = useStoreValue(store, (s) => s.rangeStatus);
+  const countdown = useStoreValue(store, (s) => s.rangeCountdown);
+  const time = useStoreValue(store, (s) => s.rangeTime);
+  const score = useStoreValue(store, (s) => s.rangeScore);
+  const combo = useStoreValue(store, (s) => s.rangeCombo);
+  const hitTick = useStoreValue(store, (s) => s.rangeHitTick);
+  const lastPoints = useStoreValue(store, (s) => s.rangeLastPoints);
+
+  if (status === "countdown") {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center" aria-live="assertive">
+        <p key={countdown} data-testid="range-countdown" className="animate-[range-count_0.9s_ease-out_1] text-7xl font-black text-white drop-shadow-[0_0_24px_rgba(74,222,128,0.8)] motion-reduce:animate-none">
+          {countdown}
+        </p>
+      </div>
+    );
+  }
+  if (status !== "running") return null;
+
+  return (
+    <>
+      <div className="absolute inset-x-0 top-[13.5rem] flex justify-center md:top-4">
+        <div data-testid="range-hud" className="flex items-center gap-4 rounded-2xl border border-emerald-300/30 bg-[#04060c]/75 px-5 py-2 backdrop-blur-md">
+          <div className="text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300">Time</p>
+            <p className={`font-mono text-xl font-bold ${time <= 10 ? "text-rose-300" : "text-white"}`}>{time.toFixed(1)}</p>
+          </div>
+          <div className="h-8 w-px bg-white/10" />
+          <div className="text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300">Score</p>
+            <p data-testid="range-score" className="font-mono text-xl font-bold text-white">{score}</p>
+          </div>
+          <div className="h-8 w-px bg-white/10" />
+          <div className="text-center">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300">Combo</p>
+            <p className="font-mono text-xl font-bold text-amber-200">×{combo}</p>
+          </div>
+        </div>
+      </div>
+      {hitTick > 0 && (
+        <p
+          key={hitTick}
+          className="absolute left-1/2 top-[42%] -translate-x-1/2 animate-[range-pop_0.7s_ease-out_forwards] font-mono text-2xl font-black text-amber-200 drop-shadow motion-reduce:animate-none"
+        >
+          +{lastPoints}
+        </p>
+      )}
+    </>
+  );
+};
+
 /** Crosshair, zone label, interaction hint, minimap and corner buttons. */
 const GameHUD = ({ store, stations, playerRef, touch, showMinimap, locked, onMenu, onExit, debug, phase }) => {
   const targetId = useStoreValue(store, (s) => s.targetId);
   const zone = useStoreValue(store, (s) => s.zone);
-  const target = stations.find((station) => station.id === targetId);
+  const rangeStatus = useStoreValue(store, (s) => s.rangeStatus);
+  const shooting = rangeStatus === "running" || rangeStatus === "countdown";
+  const found = stations.find((station) => station.id === targetId);
+  const target = found && !(shooting && found.kind === "range") ? found : null;
   const room = roomById(zone);
   const playing = phase === "playing";
   const hint = target ? (touch ? target.hint.replace("Press E to", "Tap Interact to") : target.hint) : "";
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30 text-slate-100">
-      {playing && (
+      {playing && <RangeHUD store={store} />}
+
+      {playing && shooting && (
+        <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
+          <div className="absolute inset-0 rounded-full border-2 border-emerald-200/90" />
+          <div className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+          {["left-0 top-1/2 h-0.5 w-2 -translate-y-1/2", "right-0 top-1/2 h-0.5 w-2 -translate-y-1/2", "left-1/2 top-0 h-2 w-0.5 -translate-x-1/2", "left-1/2 bottom-0 h-2 w-0.5 -translate-x-1/2"].map((c) => (
+            <span key={c} className={`absolute bg-emerald-200 ${c}`} />
+          ))}
+        </div>
+      )}
+
+      {playing && !shooting && (
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true">
           <div
             className={`rounded-full transition-all duration-150 ${

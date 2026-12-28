@@ -43,9 +43,9 @@ describe("3D world layout", () => {
     expect(roomAt(SPAWN.x, SPAWN.z).id).toBe("welcome");
   });
 
-  it("builds walls with seven doorways", () => {
-    expect(WALLS.doors).toHaveLength(7);
-    expect(WALLS.lintels).toHaveLength(7);
+  it("builds walls with eight doorways", () => {
+    expect(WALLS.doors).toHaveLength(8);
+    expect(WALLS.lintels).toHaveLength(8);
   });
 
   it("represents every portfolio record as a station", () => {
@@ -54,7 +54,7 @@ describe("3D world layout", () => {
     expect(count("job-")).toBe(EXPERIENCE.length);
     expect(count("edu-")).toBe(EDUCATION.length);
     expect(count("skill-")).toBe(SKILL_GROUPS.length);
-    ["welcome", "directory", "skills-core", "contact", "cv", "portal"].forEach((id) =>
+    ["welcome", "directory", "skills-core", "contact", "cv", "portal", "range"].forEach((id) =>
       expect(STATIONS.some((station) => station.id === id)).toBe(true)
     );
   });

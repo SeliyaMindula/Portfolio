@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { usePortfolioMode } from "../../context/PortfolioModeContext";
 import GameCanvas from "./GameCanvas";
 import { QUALITY_PRESETS, detectQuality, isTouchDevice } from "./engine/quality";
-import { createStore } from "./engine/store";
+import { createAudio } from "./engine/audio";
+import { ROUND_SECONDS, readBest } from "./engine/range";
+import { createStore, useStoreValue } from "./engine/store";
 import { buildTextureLibrary } from "./engine/textureLibrary";
 import BriefingScreen from "./ui/BriefingScreen";
 import GameHUD from "./ui/GameHUD";
@@ -11,10 +13,21 @@ import LoadingScreen from "./ui/LoadingScreen";
 import MobileControls from "./ui/MobileControls";
 import PauseMenu from "./ui/PauseMenu";
 import { SPAWN, roomById } from "./world/layout";
+import { SHOOTING_MARK, WATERFALL } from "./world/nature";
 import { CONTACT_LINKS, STATIONS } from "./world/stations";
 
 const SETTINGS_KEY = "portfolio3d.settings";
-const DEFAULT_SETTINGS = { sensitivity: 1, invertY: false, minimap: true, quality: null };
+const DEFAULT_SETTINGS = { sensitivity: 1, invertY: false, minimap: true, sound: true, quality: null };
+
+const RANGE_RESET = {
+  rangeScore: 0,
+  rangeHits: 0,
+  rangeShots: 0,
+  rangeCombo: 1,
+  rangeTime: ROUND_SECONDS,
+  rangeCountdown: 3,
+  rangeBestNew: false,
+};
 
 const readSettings = () => {
   try {
@@ -67,12 +80,28 @@ const GameExperience = () => {
   const [error, setError] = useState("");
 
   const store = useMemo(
-    () => createStore({ targetId: null, zone: "welcome", fps: 0, calls: 0, triangles: 0, dpr: 1 }),
+    () =>
+      createStore({
+        targetId: null,
+        zone: "welcome",
+        fps: 0,
+        calls: 0,
+        triangles: 0,
+        dpr: 1,
+        // Waterfall Range mini game
+        rangeStatus: "idle",
+        rangeBest: readBest(),
+        rangeHitTick: 0,
+        rangeLastPoints: 0,
+        ...RANGE_RESET,
+      }),
     []
   );
   const phaseRef = useRef(phase);
   const playerRef = useRef({ x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: 0, teleport: null });
-  const inputRef = useRef({ moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false });
+  const inputRef = useRef({ moveX: 0, moveY: 0, lookX: 0, lookY: 0, sprint: false, fire: 0 });
+  const audio = useMemo(() => createAudio(), []);
+  const rangeStatus = useStoreValue(store, (s) => s.rangeStatus);
   const settingsRef = useRef(settings);
   const invalidateRef = useRef(() => {});
   const canvasWrapRef = useRef(null);
@@ -81,6 +110,15 @@ const GameExperience = () => {
 
   phaseRef.current = phase;
   settingsRef.current = settings;
+
+  // `?debug3d` only: expose internals for automated browser tests.
+  useEffect(() => {
+    if (!debug) return undefined;
+    window.__portfolio3d = { store, player: playerRef.current, input: inputRef.current };
+    return () => {
+      delete window.__portfolio3d;
+    };
+  }, [debug, store]);
 
   // Paint textures (with real progress), then mount the canvas.
   useEffect(() => {
@@ -133,7 +171,11 @@ const GameExperience = () => {
     hasPlayed.current = true;
     setPhase("playing");
     lockPointer();
-  }, [lockPointer]);
+    audio.unlock();
+  }, [lockPointer, audio]);
+
+  useEffect(() => audio.setEnabled(settings.sound), [audio, settings.sound]);
+  useEffect(() => () => audio.dispose(), [audio]);
 
   const pause = () => {
     unlockPointer();
@@ -155,8 +197,23 @@ const GameExperience = () => {
     play();
   };
 
+  const roundActive = () => ["countdown", "running"].includes(store.get().rangeStatus);
+
+  const startRange = () => {
+    store.set({ ...RANGE_RESET, rangeStatus: "countdown" });
+    // Step onto the shooting mark so the console does not block the view.
+    playerRef.current.teleport = { ...SHOOTING_MARK };
+    setActiveId(null);
+    play();
+  };
+
+  const fire = () => {
+    if (phaseRef.current === "playing" && store.get().rangeStatus === "running") inputRef.current.fire += 1;
+  };
+
   const openStation = (station) => {
     if (!station) return;
+    if (station.kind === "range" && roundActive()) return;
     if (station.kind === "portal") {
       exitToClassic();
       return;
@@ -169,9 +226,34 @@ const GameExperience = () => {
   };
 
   const closePanel = () => {
+    if (store.get().rangeStatus === "finished") store.set({ rangeStatus: "idle" });
     setActiveId(null);
     play();
   };
+
+  // When a round ends, show the results panel.
+  useEffect(() => {
+    if (rangeStatus !== "finished") return;
+    audio.end();
+    if (document.pointerLockElement) {
+      expectUnlock.current = true;
+      document.exitPointerLock?.();
+    }
+    setActiveId("range");
+    setPhase("reading");
+  }, [rangeStatus, audio]);
+
+  // Waterfall ambience: louder the closer the visitor is to the falls.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const p = playerRef.current;
+      const outdoors = roomById(store.get().zone)?.outdoor;
+      const active = phaseRef.current === "playing" || phaseRef.current === "reading";
+      const dist = Math.hypot(p.x - WATERFALL.x, p.z - WATERFALL.z);
+      audio.setWaterfall(active && outdoors ? 1 - dist / 26 : 0);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [audio, store]);
 
   const updateSettings = (patch) => {
     setSettings((current) => {
@@ -210,13 +292,15 @@ const GameExperience = () => {
 
   // Global shortcuts. Uses the latest handlers via a ref to avoid re-binding each render.
   const handlers = useRef({});
-  handlers.current = { openStation, closePanel, pause, play };
+  handlers.current = { openStation, closePanel, pause, play, fire };
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.repeat) return;
       const current = phaseRef.current;
       const h = handlers.current;
-      if (event.code === "KeyE") {
+      if (event.code === "KeyF" || event.code === "Space") {
+        h.fire();
+      } else if (event.code === "KeyE") {
         if (current === "playing") {
           const target = STATIONS.find((station) => station.id === store.get().targetId);
           if (target) h.openStation(target);
@@ -256,6 +340,9 @@ const GameExperience = () => {
         onClick={() => {
           if (phaseRef.current === "playing" && !document.pointerLockElement && canvasElement()) lockPointer();
         }}
+        onMouseDown={(event) => {
+          if (event.button === 0) fire();
+        }}
       >
         {library && !error && (
           <GameCanvas
@@ -271,6 +358,7 @@ const GameExperience = () => {
             playerRef={playerRef}
             settingsRef={settingsRef}
             invalidateRef={invalidateRef}
+            sfx={audio}
             debug={debug}
             onReady={onReady}
             onContextLost={onContextLost}
@@ -297,6 +385,7 @@ const GameExperience = () => {
         <MobileControls
           inputRef={inputRef}
           store={store}
+          onFire={fire}
           onInteract={() => openStation(STATIONS.find((station) => station.id === store.get().targetId))}
         />
       )}
@@ -333,6 +422,9 @@ const GameExperience = () => {
           onClose={closePanel}
           onTravel={travel}
           onClassic={exitToClassic}
+          onStartRange={startRange}
+          store={store}
+          touch={touch}
         />
       )}
 

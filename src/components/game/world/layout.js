@@ -1,5 +1,8 @@
+import { NATURE_BOUNDS } from "./nature";
+
 /**
  * Floor plan of the 3D workspace (metres, top-down, -Z is "north").
+ * The Waterfall Range (outdoor, x -12..12, z 8..30) lies south of Welcome.
  *
  *            x=-24      x=-8       x=8       x=24
  *   z=-26  +----------+----------+----------+
@@ -19,7 +22,10 @@ export const DOOR_HEIGHT = 3.2;
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.35;
 
-export const WORLD = { minX: -24, maxX: 24, minZ: -26, maxZ: 8 };
+/** Whole walkable world: the building plus the outdoor range to the south. */
+export const WORLD = { minX: -24, maxX: 24, minZ: -26, maxZ: 30 };
+/** The building, which gets the indoor floor and ceiling. */
+export const INDOOR = { minX: -24, maxX: 24, minZ: -26, maxZ: 8 };
 
 export const ROOMS = [
   {
@@ -88,6 +94,18 @@ export const ROOMS = [
     accent: "#fbbf24",
     entry: { x: 15, z: -10.5, yaw: -0.6 },
   },
+  {
+    id: "range",
+    label: "Range",
+    title: "Waterfall Range",
+    minX: -12,
+    maxX: 12,
+    minZ: 8,
+    maxZ: 30,
+    accent: "#4ade80",
+    outdoor: true,
+    entry: { x: 0, z: 10.4, yaw: Math.PI },
+  },
 ];
 
 export const SPAWN = ROOMS[0].entry;
@@ -102,23 +120,27 @@ export const roomAt = (x, z) =>
  * at x = `at`. `doors` lists the centre of each doorway along the line.
  */
 const WALL_LINES = [
-  { axis: "x", at: 8, from: -24, to: 24, doors: [] },
+  { axis: "x", at: 8, from: -24, to: 24, doors: [0] },
   { axis: "x", at: -8, from: -24, to: 24, doors: [-16, 0, 16] },
   { axis: "x", at: -26, from: -24, to: 24, doors: [] },
   { axis: "z", at: -24, from: -26, to: 8, doors: [] },
   { axis: "z", at: -8, from: -26, to: 8, doors: [0, -17] },
   { axis: "z", at: 8, from: -26, to: 8, doors: [0, -17] },
   { axis: "z", at: 24, from: -26, to: 8, doors: [] },
+  // Outdoor range: invisible boundaries hidden behind the cliffs.
+  { axis: "z", at: -12, from: 8, to: 30, doors: [], hidden: true },
+  { axis: "z", at: 12, from: 8, to: 30, doors: [], hidden: true },
+  { axis: "x", at: 30, from: -12, to: 12, doors: [], hidden: true },
 ];
 
-const makeBox = (axis, at, a, b, y0, y1) => {
+const makeBox = (axis, at, a, b, y0, y1, hidden = false) => {
   const length = b - a;
   const centre = (a + b) / 2;
   const box =
     axis === "x"
       ? { cx: centre, cz: at, sx: length, sz: WALL_THICKNESS }
       : { cx: at, cz: centre, sx: WALL_THICKNESS, sz: length };
-  return { ...box, cy: (y0 + y1) / 2, sy: y1 - y0 };
+  return { ...box, cy: (y0 + y1) / 2, sy: y1 - y0, hidden };
 };
 
 export const boxToBounds = (box) => ({
@@ -153,7 +175,7 @@ const buildWalls = () => {
       doors.push({ x, z, axis: line.axis, normal, rooms: [sideA.id, sideB.id] });
     });
 
-    solid.push(makeBox(line.axis, line.at, start, line.to + pad, 0, WALL_HEIGHT));
+    solid.push(makeBox(line.axis, line.at, start, line.to + pad, 0, WALL_HEIGHT, Boolean(line.hidden)));
   });
 
   return { solid, lintels, doors };
@@ -201,4 +223,4 @@ const finBounds = ([x, z, yaw]) => {
 };
 
 /** Solid decoration that is not a station. */
-export const DECOR_BOUNDS = WELCOME_FINS.map(finBounds);
+export const DECOR_BOUNDS = [...WELCOME_FINS.map(finBounds), ...NATURE_BOUNDS];
