@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_LINKS } from "../../data/portfolio";
 import { Container } from "../ui/Section";
-import { usePortfolioMode } from "../../context/PortfolioModeContext";
+import { preloadGame, usePortfolioMode } from "../../context/PortfolioModeContext";
 
 const Header = () => {
   const { enterGame } = usePortfolioMode();
@@ -75,8 +75,11 @@ const Header = () => {
           <button
             type="button"
             onClick={enterGame}
-            className="rounded-full border border-indigo-400/40 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300"
+            onFocus={preloadGame}
+            onPointerEnter={preloadGame}
+            className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/40 bg-indigo-600/5 px-3 py-1.5 text-xs font-semibold text-indigo-600 transition hover:border-indigo-500 hover:bg-indigo-600/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 dark:bg-white/5 dark:text-indigo-300 dark:hover:border-indigo-300"
           >
+            <i className="bx bx-cube-alt text-sm" aria-hidden="true" />
             Explore in 3D
           </button>
           <ThemeToggle />

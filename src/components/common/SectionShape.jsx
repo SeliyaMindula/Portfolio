@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useRef } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { useTheme } from "../../context/ThemeContext";
+import WebGLGuard from "./WebGLGuard";
 
 const MorphBlobCanvas = lazy(() => import("./MorphBlobCanvas"));
 
@@ -27,9 +28,11 @@ const SectionShape = ({ flip = false, kind = "blob" }) => {
       }`}
     >
       {seen && (
-        <Suspense fallback={null}>
-          <MorphBlobCanvas dark={theme === "dark"} flip={flip} active={active} kind={kind} />
-        </Suspense>
+        <WebGLGuard>
+          <Suspense fallback={null}>
+            <MorphBlobCanvas dark={theme === "dark"} flip={flip} active={active} kind={kind} />
+          </Suspense>
+        </WebGLGuard>
       )}
     </div>
   );

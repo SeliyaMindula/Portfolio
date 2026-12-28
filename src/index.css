@@ -22,6 +22,33 @@
   }
 }
 
+/* Landing selector: receding neon grid floor. */
+.landing-grid {
+  background-image: linear-gradient(rgba(129, 140, 248, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(129, 140, 248, 0.35) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 85%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 85%);
+  animation: landing-grid-move 2.4s linear infinite;
+}
+
+@keyframes landing-grid-move {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-grid {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;

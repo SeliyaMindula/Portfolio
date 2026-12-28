@@ -1,70 +1,89 @@
-# Getting Started with Create React App
+# Seliya Mindula Kumanayaka — Portfolio
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Personal portfolio with two ways to browse the same content:
 
-## Available Scripts
+- **Classic portfolio**: the original fast, scrollable single page (Home, About, Skills, Projects, Qualifications, Contact).
+- **Explore in 3D**: a first-person walk through a futuristic developer workspace with six rooms: Welcome, Technical Skills, Experience, Projects, Education and Contact.
 
-In the project directory, you can run:
+Live site: https://seliyamindula.github.io/Portfolio/
 
-### `npm start`
+## URLs
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| URL | Opens |
+| --- | --- |
+| `/Portfolio/` | Landing screen with the choice of 3D or classic |
+| `/Portfolio/#home` (and any section hash such as `#projects`) | Classic portfolio directly, so existing links keep working |
+| `/Portfolio/#3d` | 3D workspace. Browsers without WebGL fall back to the classic portfolio |
+| `/Portfolio/?debug3d#3d` | 3D workspace with an FPS / draw-call overlay |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Editing content
 
-### `npm test`
+All professional information lives in **`src/data/portfolio.js`**, and both modes read from it. Add a project, job, skill group or qualification there and it appears in the classic page **and** as a new station in the 3D world.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Optional project fields are picked up automatically in both places where supported:
 
-### `npm run build`
+- `href`: live demo link.
+- `github`: source repository link.
+- `image`: an imported screenshot, shown in the 3D project panel.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+The CV file is `src/assets/SeliyaCV.pdf`.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## 3D controls
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| Desktop | Mobile |
+| --- | --- |
+| W A S D move, mouse look (pointer lock) | Left joystick to move |
+| Shift sprint, ← → turn without a mouse | Drag anywhere to look, Sprint toggle |
+| E interact / close panel | Interact button |
+| Esc or M pause menu (fast travel, settings, exit) | Menu and Exit 3D buttons |
 
-### `npm run eject`
+## Architecture
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```
+src/
+  App.js                          mode switch + fade transitions; 3D code is lazy-loaded
+  context/PortfolioModeContext    landing | classic | game, synced with the URL hash
+  data/portfolio.js               single source of truth for all content
+  components/
+    mode/                         ModeLanding (selector), ClassicPortfolio, GameErrorBoundary, WebglNotice
+    common/WebGLGuard             hides decorative WebGL effects if WebGL is missing or fails
+    game/
+      GameExperience.jsx          phase flow (loading, briefing, playing, paused, reading), pointer lock, keys
+      GameCanvas.jsx              R3F canvas, adaptive resolution, shader pre-compile, context-loss handling
+      FirstPersonController.jsx   movement, look, collisions, interaction targeting
+      Environment.jsx             floor, instanced walls and neon trims, lights, environment map
+      rooms/                      WelcomeRoom, SkillsRoom, ExperienceRoom, ProjectsRoom, EducationRoom, ContactRoom
+      ui/                         LoadingScreen, BriefingScreen, GameHUD (+ minimap), PauseMenu,
+                                  InteractionPanel, MobileControls
+      engine/                     collision, interaction, procedural textures, shared materials, quality presets
+      world/                      floor plan (layout.js) and data-driven stations (stations.js)
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Design decisions:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- **No 3D cost for classic visitors.** three.js and the scene are separate chunks downloaded only when "Explore in 3D" is chosen. Hovering the button preloads them.
+- **Procedural assets.** Geometry is built from primitives, and signs and screens are painted on canvases at load time, so no model or texture files are downloaded. Readable content opens in HTML panels rather than in 3D textures.
+- **Collisions** use a lightweight circle-against-box solver with wall sliding, which is far smaller than a physics engine for a flat floor plan.
+- **Performance**: instanced meshes for walls and trims, shared geometries and materials, a static shadow map rendered once, adaptive pixel ratio, render-on-demand while paused, and a lower "Performance" preset that is chosen automatically on phones and low-core devices. Everything is disposed on exit.
+- **Accessibility**: keyboard-only play with arrow-key turning, focus-managed dialogs, reduced-motion support (no bobbing or animations), and the classic page is one click away everywhere.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Development
 
-## Learn More
+```bash
+npm install
+npm start          # http://localhost:3000/Portfolio
+npm run test:ci    # unit tests (world layout, collisions, reachability, mode routing, app flow)
+npm run build      # production build in build/
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Use Node 18, 20 or 22, the same versions CI uses.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Environment variables
 
-### Code Splitting
+None are required. `.env.example` documents optional overrides for the EmailJS contact form IDs. These are EmailJS public identifiers, which are designed to be used in browser code. No secrets are stored in this repository.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Deployment
 
-### Analyzing the Bundle Size
+**GitHub Pages (current).** Pushing to `main` runs `.github/workflows/node.js.yml`. It builds and tests on Node 18, 20 and 22, then publishes `build/` to the `gh-pages` branch. The `homepage` field in `package.json` keeps assets under `/Portfolio/`. `npm run deploy` (gh-pages) also works for manual deploys.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+**Vercel.** Import the repository. `vercel.json` builds with `PUBLIC_URL=/` so assets load from the domain root. Hash-based navigation means no rewrites are needed.

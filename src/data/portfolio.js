@@ -2,6 +2,7 @@ export const PROFILE = {
   name: "Seliya Kumanayaka",
   fullName: "Seliya Mindula Kumanayaka",
   title: "Software Engineer",
+  portfolioUrl: "https://seliyamindula.github.io/Portfolio/",
   hero:
     "Full-Stack Software Engineer with 4+ years of experience building scalable web and mobile applications using React, React Native, Expo, Node.js, NestJS, and MongoDB — from concept to production on AWS and modern cloud platforms.",
   intro:
@@ -32,6 +33,11 @@ export const ABOUT_STATS = [
   { icon: "bx-cloud", title: "Cloud", value: "AWS & Azure" },
 ];
 
+/**
+ * Projects shown in both modes. Optional fields are picked up automatically:
+ * `href` (live demo), `github` (source repository URL) and `image`
+ * (an imported screenshot, e.g. `import shot from "../assets/shot.png"`).
+ */
 export const PROJECTS = [
   {
     title: "WebPulses AI",

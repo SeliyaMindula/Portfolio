@@ -2,7 +2,7 @@ import React from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import AboutImg from "../../assets/about.png";
 import CV from "../../assets/SeliyaCV.pdf";
-import { ABOUT_STATS } from "../../data/portfolio";
+import { ABOUT_STATS, PROFILE } from "../../data/portfolio";
 import SectionReveal from "../common/SectionReveal";
 import { StaggerGroup, StaggerItem } from "../common/StaggerGroup";
 import MagneticButton from "../ui/MagneticButton";
@@ -63,12 +63,7 @@ const About = () => {
           </StaggerGroup>
 
           <p className="mb-6 leading-relaxed text-zinc-600 dark:text-slate-400 md:text-left text-center">
-            Full-Stack Software Engineer with 4+ years of experience designing and building scalable
-            web and mobile applications using React, React Native, Expo, TypeScript, Node.js, NestJS,
-            and MongoDB. Experienced in cross-platform mobile development, system architecture, RESTful
-            API integration, and cloud deployments on AWS and modern hosting platforms. Strong focus on
-            performance optimization, maintainability, and delivering production-ready solutions from
-            concept to deployment across web and mobile.
+            {PROFILE.intro}
           </p>
 
           <div className="flex justify-center md:justify-start">

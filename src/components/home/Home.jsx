@@ -4,10 +4,11 @@ import profileImg from "../../assets/profile.jpg";
 import { useTypewriter } from "../../hooks/useTypewriter";
 import CV from "../../assets/SeliyaCV.pdf";
 import { PROFILE, SOCIAL_LINKS } from "../../data/portfolio";
-import { usePortfolioMode } from "../../context/PortfolioModeContext";
+import { preloadGame, usePortfolioMode } from "../../context/PortfolioModeContext";
 import MagneticButton from "../ui/MagneticButton";
 import RevealText from "../ui/RevealText";
 import AnimatedBackground from "../common/AnimatedBackground";
+import WebGLGuard from "../common/WebGLGuard";
 import { Container } from "../ui/Section";
 
 const ParticleField = lazy(() => import("../common/ParticleField"));
@@ -44,9 +45,11 @@ const Home = () => {
     <section id="home" className="relative min-h-screen flex items-center overflow-hidden pt-24 md:pt-28 pb-12">
       <AnimatedBackground />
       {!prefersReducedMotion && (
-        <Suspense fallback={null}>
-          <ParticleField />
-        </Suspense>
+        <WebGLGuard>
+          <Suspense fallback={null}>
+            <ParticleField />
+          </Suspense>
+        </WebGLGuard>
       )}
 
       <Container>
@@ -120,13 +123,9 @@ const Home = () => {
               <MagneticButton href="#contact">
                 Say Hello <SendIcon />
               </MagneticButton>
-              <button
-                type="button"
-                onClick={enterGame}
-                className="inline-flex items-center rounded-2xl border border-indigo-400/40 px-6 py-3.5 text-sm font-semibold text-indigo-600 dark:text-indigo-300"
-              >
-                Explore in 3D
-              </button>
+              <MagneticButton variant="ghost" onClick={enterGame} onFocus={preloadGame} onPointerEnter={preloadGame}>
+                <i className="bx bx-cube-alt text-xl" aria-hidden="true" /> Explore in 3D
+              </MagneticButton>
               <MagneticButton href={CV} download variant="ghost">
                 Download CV
               </MagneticButton>
