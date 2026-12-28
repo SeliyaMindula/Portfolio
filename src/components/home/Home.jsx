@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import profileImg from "../../assets/profile.jpg";
 import { useTypewriter } from "../../hooks/useTypewriter";
 import CV from "../../assets/SeliyaCV.pdf";
-import { SOCIAL_LINKS } from "../../data/portfolio";
+import { PROFILE, SOCIAL_LINKS } from "../../data/portfolio";
+import { usePortfolioMode } from "../../context/PortfolioModeContext";
 import MagneticButton from "../ui/MagneticButton";
 import RevealText from "../ui/RevealText";
 import AnimatedBackground from "../common/AnimatedBackground";
@@ -32,6 +33,7 @@ const fadeUp = (delay, reduced) => ({
 
 const Home = () => {
   const prefersReducedMotion = useReducedMotion();
+  const { enterGame } = usePortfolioMode();
   const typedRole = useTypewriter(
     ["Software Engineer", "Full-Stack Developer", "React Native Developer"],
     80,
@@ -112,14 +114,19 @@ const Home = () => {
               {...fadeUp(0.6, prefersReducedMotion)}
               className="mt-4 max-w-md leading-relaxed text-zinc-600 dark:text-slate-400"
             >
-              Full-Stack Software Engineer with 4+ years of experience building scalable web and
-              mobile applications using React, React Native, Expo, Node.js, NestJS, and MongoDB —
-              from concept to production on AWS and modern cloud platforms.
+              {PROFILE.hero}
             </motion.p>
             <motion.div {...fadeUp(0.7, prefersReducedMotion)} className="mt-6 flex flex-wrap gap-4">
               <MagneticButton href="#contact">
                 Say Hello <SendIcon />
               </MagneticButton>
+              <button
+                type="button"
+                onClick={enterGame}
+                className="inline-flex items-center rounded-2xl border border-indigo-400/40 px-6 py-3.5 text-sm font-semibold text-indigo-600 dark:text-indigo-300"
+              >
+                Explore in 3D
+              </button>
               <MagneticButton href={CV} download variant="ghost">
                 Download CV
               </MagneticButton>

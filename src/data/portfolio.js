@@ -1,3 +1,13 @@
+export const PROFILE = {
+  name: "Seliya Kumanayaka",
+  fullName: "Seliya Mindula Kumanayaka",
+  title: "Software Engineer",
+  hero:
+    "Full-Stack Software Engineer with 4+ years of experience building scalable web and mobile applications using React, React Native, Expo, Node.js, NestJS, and MongoDB — from concept to production on AWS and modern cloud platforms.",
+  intro:
+    "Full-Stack Software Engineer with 4+ years of experience designing and building scalable web and mobile applications using React, React Native, Expo, TypeScript, Node.js, NestJS, and MongoDB. Experienced in cross-platform mobile development, system architecture, RESTful API integration, and cloud deployments on AWS and modern hosting platforms. Strong focus on performance optimization, maintainability, and delivering production-ready solutions from concept to deployment across web and mobile.",
+};
+
 export const NAV_LINKS = [
   { href: "#home", label: "Home", icon: "uil-estate" },
   { href: "#about", label: "About", icon: "uil-user" },

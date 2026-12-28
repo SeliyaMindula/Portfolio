@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_LINKS } from "../../data/portfolio";
 import { Container } from "../ui/Section";
+import { usePortfolioMode } from "../../context/PortfolioModeContext";
 
 const Header = () => {
+  const { enterGame } = usePortfolioMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState("#home");
   const [scrolled, setScrolled] = useState(false);
@@ -70,6 +72,13 @@ const Header = () => {
         </nav>
 
         <div className="flex items-center gap-3 md:absolute md:right-0">
+          <button
+            type="button"
+            onClick={enterGame}
+            className="rounded-full border border-indigo-400/40 px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300"
+          >
+            Explore in 3D
+          </button>
           <ThemeToggle />
           <button
             type="button"

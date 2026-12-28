@@ -1,29 +1,38 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
-import CustomCursor from "./components/common/CustomCursor";
-import Header from "./components/header/Header";
-import Home from "./components/home/Home";
-import About from "./components/about/About";
-import Skills from "./components/skills/Skills";
-import Projects from "./components/projects/Projects";
-import Qualification from "./components/qualification/Qualification";
-import Contact from "./components/contact/Contact";
-import Footer from "./components/footer/Footer";
+import { PortfolioModeProvider, usePortfolioMode } from "./context/PortfolioModeContext";
+import ModeLanding from "./components/mode/ModeLanding";
+import ClassicPortfolio from "./components/mode/ClassicPortfolio";
+
+const GameExperience = lazy(() => import("./components/game/GameExperience"));
+
+const Shell = () => {
+  const { mode } = usePortfolioMode();
+
+  if (mode === "game") {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#070b14] text-sm text-slate-300">
+            Loading 3D workspace…
+          </div>
+        }
+      >
+        <GameExperience />
+      </Suspense>
+    );
+  }
+
+  if (mode === "classic") return <ClassicPortfolio />;
+  return <ModeLanding />;
+};
 
 function App() {
   return (
     <ThemeProvider>
-      <CustomCursor />
-      <Header />
-      <main className="pb-14 md:pb-0">
-        <Home />
-        <About />
-        <Skills />
-        <Projects />
-        <Qualification />
-        <Contact />
-      </main>
-      <Footer />
+      <PortfolioModeProvider>
+        <Shell />
+      </PortfolioModeProvider>
     </ThemeProvider>
   );
 }
