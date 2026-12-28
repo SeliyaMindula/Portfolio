@@ -14,7 +14,7 @@ export const QUALITY_PRESETS = {
     id: "low",
     label: "Performance",
     dpr: [0.7, 1.25],
-    antialias: false,
+    antialias: true,
     shadows: false,
     pointLights: false,
     textureScale: 0.6,

@@ -185,7 +185,7 @@ const GameCanvas = ({
       dpr={quality.dpr}
       shadows={quality.shadows ? "soft" : false}
       gl={{ antialias: quality.antialias, powerPreference: "high-performance", stencil: false }}
-      camera={{ fov: 72, near: 0.08, far: 60, position: [p.x, EYE_HEIGHT, p.z] }}
+      camera={{ fov: 72, near: 0.12, far: 60, position: [p.x, EYE_HEIGHT, p.z] }}
       onCreated={({ gl }) => {
         gl.toneMappingExposure = 1.05;
       }}

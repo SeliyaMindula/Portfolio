@@ -120,13 +120,13 @@ const useTrimBoxes = () =>
           const cz = (alongX ? wall.cz : mid) + nz * offset;
           const room = roomAt(cx + nx * 0.5, cz + nz * 0.5);
           if (!room) return;
-          [0.05, WALL_HEIGHT - 0.06].forEach((y) => {
+          [0.06, WALL_HEIGHT - 0.08].forEach((y) => {
             boxes.push({
               cx,
               cy: y,
               cz,
               sx: alongX ? length : 0.02,
-              sy: y < 1 ? 0.05 : 0.035,
+              sy: y < 1 ? 0.07 : 0.06,
               sz: alongX ? 0.02 : length,
             });
             colors.push(room.accent);
@@ -143,26 +143,31 @@ const useDoorFrames = () =>
     const boxes = [];
     const depth = WALL_THICKNESS + 0.06;
     const bar = 0.07;
+    // Frames sit mostly inside the opening and only `embed` into the wall, so
+    // none of their faces coincide with a wall or lintel face (z-fighting,
+    // which shows as flickering stripes, especially on mobile GPUs).
+    const embed = 0.015;
+    const postHeight = DOOR_HEIGHT - 0.002;
     WALLS.doors.forEach((door) => {
       const alongX = door.axis === "x";
       [-1, 1].forEach((side) => {
-        const offset = side * (DOOR_WIDTH / 2 + bar / 2);
+        const offset = side * (DOOR_WIDTH / 2 - bar / 2 + embed);
         boxes.push({
           cx: door.x + (alongX ? offset : 0),
-          cy: DOOR_HEIGHT / 2,
+          cy: 0.002 + postHeight / 2,
           cz: door.z + (alongX ? 0 : offset),
           sx: alongX ? bar : depth,
-          sy: DOOR_HEIGHT,
+          sy: postHeight,
           sz: alongX ? depth : bar,
         });
       });
       boxes.push({
         cx: door.x,
-        cy: DOOR_HEIGHT + bar / 2,
+        cy: DOOR_HEIGHT - bar / 2 + embed,
         cz: door.z,
-        sx: alongX ? DOOR_WIDTH + bar * 2 : depth,
+        sx: alongX ? DOOR_WIDTH + embed * 2 : depth,
         sy: bar,
-        sz: alongX ? depth : DOOR_WIDTH + bar * 2,
+        sz: alongX ? depth : DOOR_WIDTH + embed * 2,
       });
     });
     return boxes;
