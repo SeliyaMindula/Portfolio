@@ -12,7 +12,8 @@ import SkillsRoom from "./rooms/SkillsRoom";
 import WelcomeRoom from "./rooms/WelcomeRoom";
 import NatureRange from "./rooms/NatureRange";
 import RangeGame from "./RangeGame";
-import { DECOR_BOUNDS, EYE_HEIGHT, WALL_BOUNDS } from "./world/layout";
+import { precompileLightStates } from "./engine/lightStates";
+import { DECOR_BOUNDS, EYE_HEIGHT, WALL_BOUNDS, roomById } from "./world/layout";
 
 const ROOM_COMPONENTS = {
   welcome: WelcomeRoom,
@@ -67,21 +68,18 @@ const AdaptiveResolution = ({ range, store }) => {
 };
 
 /** Pre-compiles shaders, renders the static shadow map once, then reports ready. */
-const ReadySignal = ({ onReady }) => {
+const ReadySignal = ({ onReady, store }) => {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
     let frame = 0;
-    try {
-      gl.compile(scene, camera);
-    } catch (error) {
-      // Compilation will happen lazily on first render instead.
-    }
+    // Compile shaders for both the indoor and outdoor light setups.
+    precompileLightStates(gl, scene, camera, Boolean(roomById(store.get().zone)?.outdoor));
     gl.shadowMap.needsUpdate = true;
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => onReady());
     });
     return () => cancelAnimationFrame(frame);
-  }, [gl, scene, camera, onReady]);
+  }, [gl, scene, camera, onReady, store]);
   return null;
 };
 
@@ -215,7 +213,7 @@ const GameCanvas = ({
         <ResponsiveFov />
         <ContextLossWatcher onContextLost={onContextLost} />
         {debug && <RenderStats store={store} />}
-        <ReadySignal onReady={onReady} />
+        <ReadySignal onReady={onReady} store={store} />
       </GameContext.Provider>
     </Canvas>
   );

@@ -29,7 +29,7 @@ export const seeded = (seed) => {
 
 /** [x, z, scale] */
 export const TREES = [
-  [-10.4, 10.2, 1.1],
+  [-10.6, 13.0, 1.1],
   [-8.7, 12.6, 0.9],
   [-10.8, 14.8, 1.25],
   [-9.0, 17.4, 1.0],
@@ -37,7 +37,7 @@ export const TREES = [
   [-8.4, 22.7, 0.95],
   [-10.2, 25.5, 1.2],
   [-7.6, 27.8, 1.05],
-  [10.1, 10.8, 1.0],
+  [10.4, 12.8, 1.0],
   [8.8, 13.6, 1.2],
   [10.7, 16.1, 0.95],
   [9.0, 18.9, 1.15],
@@ -57,19 +57,27 @@ export const BOULDERS = [
   [5.2, 15.4, 0.65],
 ];
 
+/** Outer face of the building's south wall; nothing outdoors may reach past it. */
+export const BUILDING_EDGE = 8.25;
+/** Rock radius per unit scale, including surface bumps and the cliff's 1.15 x/z stretch. */
+export const ROCK_REACH = 1.42;
+/** Tree canopy reach per unit of the realistic trees' instance scale. */
+export const CANOPY_REACH = 3.7;
+export const treeScale = (s) => 0.85 + s * 0.35;
+
 /** Cliff rocks around the edge (outside or on the invisible boundary): [x, y, z, scale]. */
 export const CLIFF_ROCKS = (() => {
   const rand = seeded(42);
   const rocks = [];
   const add = (x, z, layers, outward) => {
     for (let layer = 0; layer < layers; layer += 1) {
-      const scale = 1.5 + rand() * 1.1 - layer * 0.12;
-      rocks.push([
-        x + (rand() - 0.5) * 0.8 + outward[0] * layer * 0.35,
-        layer * 2.1 + rand() * 0.5,
-        z + (rand() - 0.5) * 0.8 + outward[1] * layer * 0.35,
-        scale,
-      ]);
+      const rz = z + (rand() - 0.5) * 0.8 + outward[1] * layer * 0.35;
+      // Rocks near the building facade (z = 8) must not poke into the rooms behind it.
+      const clearance = (rz - BUILDING_EDGE - 0.4) / ROCK_REACH;
+      const scale = Math.min(1.5 + rand() * 1.1 - layer * 0.12, clearance);
+      const rx = x + (rand() - 0.5) * 0.8 + outward[0] * layer * 0.35;
+      const ry = layer * 2.1 + rand() * 0.5;
+      if (scale >= 0.45) rocks.push([rx, ry, rz, scale]);
     }
   };
   for (let z = 9; z <= 30; z += 1.9) {

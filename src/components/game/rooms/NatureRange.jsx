@@ -1,8 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  AdditiveBlending,
-  BackSide,
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
@@ -15,9 +13,13 @@ import {
   Object3D,
   PlaneGeometry,
   RingGeometry,
-  ShaderMaterial,
   SphereGeometry,
 } from "three";
+import { OUTDOOR_LIGHTS } from "../engine/lightStates";
+import { loadNatureAssets } from "../engine/natureAssets";
+import RealisticNature from "./nature/RealisticNature";
+import Wildlife from "./nature/Wildlife";
+import { pointsMaterial, pondMaterial, skyMaterial, waterfallGeometry, waterfallMaterial } from "./nature/water";
 import { useGame } from "../GameContext";
 import {
   BOULDERS,
@@ -37,157 +39,6 @@ import { Console } from "./parts";
 const CENTRE_Z = (RANGE_BOUNDS.minZ + RANGE_BOUNDS.maxZ) / 2;
 
 /* ---------------------------------------------------------------- shaders */
-
-const NOISE = /* glsl */ `
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-  }
-`;
-
-const skyMaterial = () =>
-  new ShaderMaterial({
-    side: BackSide,
-    depthWrite: false,
-    fog: false,
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vec3 d = normalize(vDir);
-        float h = d.y;
-        vec3 top = vec3(0.27, 0.5, 0.82);
-        vec3 horizon = vec3(0.99, 0.86, 0.68);
-        vec3 below = vec3(0.62, 0.7, 0.66);
-        vec3 col = h > 0.0 ? mix(horizon, top, pow(h, 0.5)) : mix(horizon, below, min(1.0, -h * 3.0));
-        vec3 sunDir = normalize(vec3(0.45, 0.3, 1.0));
-        float s = max(dot(d, sunDir), 0.0);
-        col += vec3(1.0, 0.9, 0.7) * pow(s, 400.0) * 2.0 + vec3(1.0, 0.78, 0.55) * pow(s, 10.0) * 0.3;
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-
-const waterfallMaterial = () =>
-  new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      varying vec2 vUv;
-      ${NOISE}
-      void main() {
-        float flow = uTime * 1.7;
-        float streak = noise(vec2(vUv.x * 16.0, vUv.y * 3.0 + flow)) * 0.6 + noise(vec2(vUv.x * 42.0, vUv.y * 7.0 + flow * 1.6)) * 0.4;
-        vec3 deep = vec3(0.42, 0.68, 0.82);
-        vec3 white = vec3(0.94, 0.98, 1.0);
-        vec3 col = mix(deep, white, smoothstep(0.35, 0.85, streak));
-        float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
-        float foam = smoothstep(0.18, 0.0, vUv.y);
-        col = mix(col, white, foam * 0.85);
-        float lip = smoothstep(1.0, 0.94, vUv.y);
-        gl_FragColor = vec4(col, edge * lip * (0.72 + 0.28 * streak));
-      }
-    `,
-  });
-
-const pondMaterial = (fallUv) =>
-  new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    uniforms: { uTime: { value: 0 }, uFall: { value: fallUv } },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform vec2 uFall;
-      varying vec2 vUv;
-      ${NOISE}
-      void main() {
-        vec2 p = vUv - 0.5;
-        float r = length(p) * 2.0;
-        float n = noise(vUv * 14.0 + vec2(uTime * 0.15, uTime * 0.1));
-        vec3 deep = vec3(0.04, 0.26, 0.34);
-        vec3 shallow = vec3(0.22, 0.58, 0.6);
-        vec3 col = mix(deep, shallow, smoothstep(0.15, 1.0, r));
-        col += (n - 0.5) * 0.08;
-        col = mix(col, vec3(0.82, 0.9, 0.95), 0.22 * smoothstep(0.62, 1.0, n));
-        float df = length(vUv - uFall);
-        float rings = 0.5 + 0.5 * sin(df * 90.0 - uTime * 7.0);
-        float foam = smoothstep(0.26, 0.0, df) * (0.55 + 0.45 * rings);
-        col = mix(col, vec3(0.96, 0.99, 1.0), foam);
-        float alpha = 0.92 * smoothstep(1.0, 0.95, r);
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-  });
-
-/** Soft round points: mist rising at the falls, or fireflies drifting. */
-const pointsMaterial = (color, size, mode, pixelRatio) =>
-  new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    fog: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uColor: { value: new Color(color) },
-      uSize: { value: size * pixelRatio },
-      uMode: { value: mode },
-    },
-    vertexShader: /* glsl */ `
-      attribute float aSeed;
-      uniform float uTime;
-      uniform float uSize;
-      uniform float uMode;
-      varying float vFade;
-      void main() {
-        vec3 p = position;
-        if (uMode < 0.5) {
-          float t = fract(uTime * (0.12 + aSeed * 0.1) + aSeed);
-          p.y += t * 3.2;
-          p.x += sin(t * 6.0 + aSeed * 10.0) * 0.35;
-          p.z -= t * 1.2;
-          vFade = sin(t * 3.14159);
-        } else {
-          p.x += sin(uTime * 0.4 + aSeed * 20.0) * 0.8;
-          p.y += sin(uTime * 0.7 + aSeed * 13.0) * 0.4;
-          p.z += cos(uTime * 0.35 + aSeed * 17.0) * 0.8;
-          vFade = 0.45 + 0.55 * sin(uTime * 2.0 + aSeed * 30.0);
-        }
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = uSize * (8.0 / -mv.z);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      varying float vFade;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.0, d) * vFade;
-        gl_FragColor = vec4(uColor, a);
-      }
-    `,
-  });
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -210,7 +61,7 @@ const rockGeometry = () => {
 const terrainGeometry = () => {
   const w = RANGE_BOUNDS.maxX - RANGE_BOUNDS.minX + 1;
   const d = RANGE_BOUNDS.maxZ - RANGE_BOUNDS.minZ + 0.6;
-  const geometry = new PlaneGeometry(w, d, 48, 44);
+  const geometry = new PlaneGeometry(w, d, 80, 72);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -218,6 +69,7 @@ const terrainGeometry = () => {
   const a = new Color("#4f8a3a");
   const b = new Color("#7aa64a");
   const dirt = new Color("#8b7a55");
+  const mud = new Color("#4a4632");
   const c = new Color();
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
@@ -227,6 +79,13 @@ const terrainGeometry = () => {
     if (edge < 1.2) pos.setY(i, (1.2 - edge) * 0.35);
     c.copy(a).lerp(b, 0.5 + 0.5 * Math.sin(x * 0.7) * Math.cos(z * 0.5) * rand());
     if (Math.abs(x) < 0.8 && z < 16) c.lerp(dirt, 0.55);
+    // Dig a bowl under the pond so the water has depth (and room for koi).
+    const fromPond = Math.hypot(x - POND.x, z - POND.z);
+    if (fromPond < POND.radius + 0.25) {
+      const k = 1 - fromPond / (POND.radius + 0.25);
+      pos.setY(i, -0.62 * Math.pow(k, 0.55));
+      c.lerp(mud, 0.8);
+    }
     colors.set([c.r, c.g, c.b], i * 3);
   }
   geometry.setAttribute("color", new BufferAttribute(colors, 3));
@@ -276,13 +135,34 @@ const Instanced = ({ geometry, material, items, place, colors, castShadow, recei
  * whole valley costs only a couple of dozen draw calls.
  */
 const NatureRange = ({ stations }) => {
-  const { quality, reducedMotion } = useGame();
+  const { quality, reducedMotion, store } = useGame();
   const low = quality.id === "low";
   const consoleStation = stations.find((station) => station.kind === "range");
 
+  // Photo-scanned CC0 assets stream in after the workspace opens; until they
+  // arrive (or if they fail) the valley keeps its lightweight low-poly look.
+  const [real, setReal] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    let loaded = null;
+    loadNatureAssets({ anisotropy: low ? 4 : 8, leafSize: low ? 512 : 1024 })
+      .then((pack) => {
+        loaded = pack;
+        if (cancelled) pack.dispose();
+        else {
+          setReal(pack);
+          store.set({ natureReady: true });
+        }
+      })
+      .catch(() => store.set({ natureReady: false }));
+    return () => {
+      cancelled = true;
+      loaded?.dispose();
+    };
+  }, [low, store]);
+
   const assets = useMemo(() => {
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    const fallUv = { x: 0.5, y: 0.5 - Math.min(WATERFALL.z - POND.z, POND.radius * 0.95) / (POND.radius * 2) };
     return {
       geometries: {
         sky: new SphereGeometry(58, 32, 16),
@@ -295,7 +175,7 @@ const NatureRange = ({ stations }) => {
         stone: new CylinderGeometry(1, 1, 0.06, 7),
         pond: new CircleGeometry(POND.radius, 56),
         pondBed: new CircleGeometry(POND.radius + 0.35, 56),
-        fall: new PlaneGeometry(WATERFALL.width, WATERFALL.top, 1, 1),
+        fall: waterfallGeometry(WATERFALL.width, WATERFALL.top),
         lantern: new SphereGeometry(0.14, 12, 8),
         post: new CylinderGeometry(0.05, 0.06, 1.4, 6),
         mark: new RingGeometry(0.42, 0.52, 40),
@@ -303,6 +183,9 @@ const NatureRange = ({ stations }) => {
       materials: {
         sky: skyMaterial(),
         terrain: new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }),
+        // Used once the photo textures arrive (maps are attached then).
+        terrainReal: new MeshStandardMaterial({ color: "#c4cba6", roughness: 1, metalness: 0 }),
+        stoneReal: new MeshStandardMaterial({ roughness: 0.9 }),
         rock: new MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, metalness: 0, flatShading: true }),
         trunk: new MeshStandardMaterial({ color: "#6b4a2f", roughness: 0.9 }),
         foliage: new MeshStandardMaterial({
@@ -314,13 +197,13 @@ const NatureRange = ({ stations }) => {
         grass: new MeshStandardMaterial({ color: "#ffffff", roughness: 1, emissive: "#0a1a08" }),
         flower: new MeshStandardMaterial({ color: "#ffffff", roughness: 0.6, emissive: "#221a22" }),
         pondBed: new MeshStandardMaterial({ color: "#5d6b4e", roughness: 1 }),
-        pond: pondMaterial(fallUv),
+        pond: pondMaterial({ x: WATERFALL.x, z: WATERFALL.z - 0.4 }),
         fall: waterfallMaterial(),
         lantern: new MeshStandardMaterial({ color: "#fff1c2", emissive: "#ffcf70", emissiveIntensity: 2.2 }),
         post: new MeshStandardMaterial({ color: "#3b2f25", roughness: 0.8 }),
         mark: new MeshBasicMaterial({ color: "#4ade80", transparent: true, opacity: 0.85, toneMapped: false }),
-        mist: pointsMaterial("#eaf6ff", 16, 0, pixelRatio),
-        fireflies: pointsMaterial("#e6ff8a", 2.6, 1, pixelRatio),
+        mist: pointsMaterial("#f4f9fb", 26, 0, pixelRatio),
+        splash: pointsMaterial("#ffffff", 7, 1, pixelRatio, false),
       },
     };
   }, []);
@@ -330,23 +213,19 @@ const NatureRange = ({ stations }) => {
       Object.values(assets.geometries).forEach((g) => g.dispose());
       Object.values(assets.materials).forEach((m) => m.dispose());
     },
-    [assets]
+    [assets],
   );
 
   const grass = useMemo(() => scatter(low ? 700 : 1600, 11), [low]);
-  const flowers = useMemo(() => scatter(low ? 70 : 170, 23), [low]);
   const rocks = useMemo(
     () => [
       ...CLIFF_ROCKS.map(([x, y, z, s]) => ({ x, y, z, s })),
       ...POND_ROCKS.map(([x, z, s]) => ({ x, y: 0.05, z, s })),
       ...BOULDERS.map(([x, z, s]) => ({ x, y: 0.2, z, s })),
     ],
-    []
+    [],
   );
-  const foliage = useMemo(
-    () => TREES.flatMap(([x, z, s], i) => [0, 1, 2].map((layer) => ({ x, z, s, layer, i }))),
-    []
-  );
+  const foliage = useMemo(() => TREES.flatMap(([x, z, s], i) => [0, 1, 2].map((layer) => ({ x, z, s, layer, i }))), []);
 
   const mist = useMemo(() => {
     const count = low ? 24 : 44;
@@ -354,7 +233,10 @@ const NatureRange = ({ stations }) => {
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
     for (let i = 0; i < count; i += 1) {
-      positions.set([WATERFALL.x + (rand() - 0.5) * WATERFALL.width * 1.2, 0.15, WATERFALL.z - 0.3 - rand() * 0.6], i * 3);
+      positions.set(
+        [WATERFALL.x + (rand() - 0.5) * WATERFALL.width * 1.2, 0.15, WATERFALL.z - 0.3 - rand() * 0.6],
+        i * 3,
+      );
       seeds[i] = rand();
     }
     const geometry = new BufferGeometry();
@@ -363,14 +245,16 @@ const NatureRange = ({ stations }) => {
     return geometry;
   }, [low]);
 
-  const fireflies = useMemo(() => {
-    const points = scatter(low ? 26 : 56, 31, { margin: -2, avoidPath: false });
-    const positions = new Float32Array(points.length * 3);
-    const seeds = new Float32Array(points.length);
-    points.forEach(([x, z, r], i) => {
-      positions.set([x, 0.6 + r * 2.4, z], i * 3);
-      seeds[i] = r;
-    });
+  // Spray thrown up where the falls hit the pool.
+  const splash = useMemo(() => {
+    const count = low ? 60 : 140;
+    const rand = seeded(91);
+    const positions = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+      positions.set([WATERFALL.x + (rand() - 0.5) * WATERFALL.width, 0.08, WATERFALL.z - 0.15 - rand() * 0.3], i * 3);
+      seeds[i] = rand();
+    }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(positions, 3));
     geometry.setAttribute("aSeed", new BufferAttribute(seeds, 1));
@@ -378,91 +262,105 @@ const NatureRange = ({ stations }) => {
   }, [low]);
 
   useEffect(() => () => mist.dispose(), [mist]);
-  useEffect(() => () => fireflies.dispose(), [fireflies]);
+  useEffect(() => () => splash.dispose(), [splash]);
+
+  // Attach the photo textures to the ground and path once they arrive.
+  useEffect(() => {
+    if (!real) return;
+    const { terrainReal, stoneReal } = assets.materials;
+    terrainReal.map = real.textures.ground;
+    terrainReal.normalMap = real.textures.groundNor;
+    stoneReal.map = real.textures.cliff;
+    stoneReal.normalMap = real.textures.cliffNor;
+    terrainReal.needsUpdate = true;
+    stoneReal.needsUpdate = true;
+  }, [real, assets]);
 
   useFrame((state) => {
     if (reducedMotion) return;
     const t = state.clock.elapsedTime;
     const { materials } = assets;
+    materials.sky.uniforms.uTime.value = t;
     materials.fall.uniforms.uTime.value = t;
     materials.pond.uniforms.uTime.value = t;
     materials.mist.uniforms.uTime.value = t;
-    materials.fireflies.uniforms.uTime.value = t;
+    materials.splash.uniforms.uTime.value = t;
   });
 
   const { geometries: g, materials: m } = assets;
   const greens = ["#2f6b36", "#3f7d3a", "#2a5e3a", "#4b8a40"];
   const grassColors = ["#5f9a3e", "#78ad48", "#4d8a37", "#8fbf55"];
-  const flowerColors = ["#f9a8d4", "#fde68a", "#ffffff", "#c4b5fd", "#fca5a5"];
   const rockColors = ["#7b7f86", "#8a8478", "#6e7178", "#9a958a"];
 
   return (
     <group>
       <mesh geometry={g.sky} material={m.sky} position={[0, 0, CENTRE_Z]} renderOrder={-1} frustumCulled={false} />
 
-      <mesh geometry={g.terrain} material={m.terrain} position={[0, 0.002, CENTRE_Z]} receiveShadow={quality.shadows} />
-
-      <Instanced
-        geometry={g.rock}
-        material={m.rock}
-        items={rocks}
-        castShadow={quality.shadows}
-        place={(d, r, i) => {
-          d.position.set(r.x, r.y, r.z);
-          d.rotation.set(i * 0.7, i * 1.3, i * 0.3);
-          d.scale.setScalar(r.s);
-        }}
-        colors={(_, i) => rockColors[i % rockColors.length]}
+      <mesh
+        geometry={g.terrain}
+        material={real ? m.terrainReal : m.terrain}
+        position={[0, 0.002, CENTRE_Z]}
+        receiveShadow={quality.shadows}
       />
 
-      <Instanced
-        geometry={g.trunk}
-        material={m.trunk}
-        items={TREES}
-        castShadow={quality.shadows}
-        place={(d, [x, z, s]) => {
-          d.position.set(x, 0.9 * s, z);
-          d.scale.setScalar(s);
-        }}
-      />
-      <Instanced
-        geometry={g.foliage}
-        material={m.foliage}
-        items={foliage}
-        castShadow={quality.shadows}
-        place={(d, f) => {
-          const size = (1.25 - f.layer * 0.28) * f.s;
-          d.position.set(f.x, (1.9 + f.layer * 1.05) * f.s, f.z);
-          d.rotation.set(0, f.i + f.layer, 0);
-          d.scale.set(size, f.s, size);
-        }}
-        colors={(f) => greens[(f.i + f.layer) % greens.length]}
-      />
+      {real && <RealisticNature assets={real} />}
 
+      {!real && (
+        <>
+          <Instanced
+            geometry={g.rock}
+            material={m.rock}
+            items={rocks}
+            castShadow={quality.shadows}
+            place={(d, r, i) => {
+              d.position.set(r.x, r.y, r.z);
+              d.rotation.set(i * 0.7, i * 1.3, i * 0.3);
+              d.scale.setScalar(r.s);
+            }}
+            colors={(_, i) => rockColors[i % rockColors.length]}
+          />
+
+          <Instanced
+            geometry={g.trunk}
+            material={m.trunk}
+            items={TREES}
+            castShadow={quality.shadows}
+            place={(d, [x, z, s]) => {
+              d.position.set(x, 0.9 * s, z);
+              d.scale.setScalar(s);
+            }}
+          />
+          <Instanced
+            geometry={g.foliage}
+            material={m.foliage}
+            items={foliage}
+            castShadow={quality.shadows}
+            place={(d, f) => {
+              const size = (1.25 - f.layer * 0.28) * f.s;
+              d.position.set(f.x, (1.9 + f.layer * 1.05) * f.s, f.z);
+              d.rotation.set(0, f.i + f.layer, 0);
+              d.scale.set(size, f.s, size);
+            }}
+            colors={(f) => greens[(f.i + f.layer) % greens.length]}
+          />
+
+          <Instanced
+            geometry={g.blade}
+            material={m.grass}
+            items={grass}
+            place={(d, [x, z, r]) => {
+              d.position.set(x, 0, z);
+              d.rotation.set((r - 0.5) * 0.5, r * 6.28, (r - 0.5) * 0.4);
+              d.scale.set(1, 0.6 + r * 0.9, 1);
+            }}
+            colors={(_, i) => grassColors[i % grassColors.length]}
+          />
+        </>
+      )}
       <Instanced
-        geometry={g.blade}
-        material={m.grass}
-        items={grass}
-        place={(d, [x, z, r]) => {
-          d.position.set(x, 0, z);
-          d.rotation.set((r - 0.5) * 0.5, r * 6.28, (r - 0.5) * 0.4);
-          d.scale.set(1, 0.6 + r * 0.9, 1);
-        }}
-        colors={(_, i) => grassColors[i % grassColors.length]}
-      />
-      <Instanced
-        geometry={g.flower}
-        material={m.flower}
-        items={flowers}
-        place={(d, [x, z, r]) => {
-          d.position.set(x, 0.18 + r * 0.16, z);
-          d.scale.setScalar(0.8 + r * 0.6);
-        }}
-        colors={(_, i) => flowerColors[i % flowerColors.length]}
-      />
-      <Instanced
+        key={real ? "real-stones" : "basic-stones"}
         geometry={g.stone}
-        material={m.rock}
+        material={real ? m.stoneReal : m.rock}
         items={PATH_STONES}
         receiveShadow={quality.shadows}
         place={(d, [x, z, s, yaw]) => {
@@ -474,7 +372,7 @@ const NatureRange = ({ stations }) => {
       />
 
       {/* Pond and waterfall */}
-      <mesh geometry={g.pondBed} material={m.pondBed} rotation={[-Math.PI / 2, 0, 0]} position={[POND.x, 0.012, POND.z]} />
+      <Wildlife />
       <mesh geometry={g.pond} material={m.pond} rotation={[-Math.PI / 2, 0, 0]} position={[POND.x, 0.05, POND.z]} />
       <mesh
         geometry={g.fall}
@@ -483,9 +381,17 @@ const NatureRange = ({ stations }) => {
         rotation={[0, Math.PI, 0]}
       />
       <points geometry={mist} material={m.mist} frustumCulled={false} />
-      <points geometry={fireflies} material={m.fireflies} frustumCulled={false} />
+      <points geometry={splash} material={m.splash} frustumCulled={false} />
       {quality.pointLights && (
-        <pointLight position={[WATERFALL.x, 1.5, WATERFALL.z - 1.5]} color="#a5f3fc" intensity={14} distance={9} decay={1.6} />
+        <group name={OUTDOOR_LIGHTS} visible={false}>
+          <pointLight
+            position={[WATERFALL.x, 1.5, WATERFALL.z - 1.5]}
+            color="#a5f3fc"
+            intensity={10}
+            distance={9}
+            decay={1.6}
+          />
+        </group>
       )}
 
       {/* Lanterns along the path */}
@@ -503,7 +409,12 @@ const NatureRange = ({ stations }) => {
       {consoleStation && <Console station={consoleStation} face="range" />}
 
       {/* Shooting mark: rounds start standing here. */}
-      <mesh geometry={g.mark} material={m.mark} position={[SHOOTING_MARK.x, 0.03, SHOOTING_MARK.z]} rotation={[-Math.PI / 2, 0, 0]} />
+      <mesh
+        geometry={g.mark}
+        material={m.mark}
+        position={[SHOOTING_MARK.x, 0.03, SHOOTING_MARK.z]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      />
     </group>
   );
 };

@@ -66,3 +66,22 @@ describe("shooting mark", () => {
     expect(isBlocked(SHOOTING_MARK.x, SHOOTING_MARK.z, PLAYER_RADIUS, solids)).toBe(false);
   });
 });
+
+describe("outdoor scenery stays outside the building", () => {
+  // eslint-disable-next-line global-require
+  const nature = require("../world/nature");
+
+  it("keeps every cliff rock clear of the facade", () => {
+    nature.CLIFF_ROCKS.forEach(([x, , z, s]) => {
+      const reach = z - nature.ROCK_REACH * s;
+      expect({ x, z, clear: reach >= nature.BUILDING_EDGE - 1e-6 }).toEqual({ x, z, clear: true });
+    });
+  });
+
+  it("keeps every tree canopy clear of the facade", () => {
+    nature.TREES.forEach(([x, z, s]) => {
+      const reach = z - nature.CANOPY_REACH * nature.treeScale(s);
+      expect({ x, z, clear: reach >= nature.BUILDING_EDGE }).toEqual({ x, z, clear: true });
+    });
+  });
+});

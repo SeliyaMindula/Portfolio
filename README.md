@@ -3,7 +3,7 @@
 Personal portfolio with two ways to browse the same content:
 
 - **Classic portfolio**: the original fast, scrollable single page (Home, About, Skills, Projects, Qualifications, Contact).
-- **Explore in 3D**: a first-person walk through a futuristic developer workspace with six rooms: Welcome, Technical Skills, Experience, Projects, Education and Contact. Through the atrium's south door is the **Waterfall Range**, an outdoor valley with a waterfall and a 45-second target-practice mini game (best score saved in the browser).
+- **Explore in 3D**: a first-person walk through a futuristic developer workspace with six rooms: Welcome, Technical Skills, Experience, Projects, Education and Contact. Through the atrium's south door is the **Waterfall Range**, an outdoor valley with a waterfall, a koi pond, butterflies and wildflower meadows, plus a 45-second target-practice mini game (best score saved in the browser).
 
 Live site: https://seliyamindula.github.io/Portfolio/
 
@@ -66,6 +66,7 @@ src/
 Design decisions:
 
 - **No 3D cost for classic visitors.** three.js and the scene are separate chunks downloaded only when "Explore in 3D" is chosen. Hovering the button preloads them.
+- **Photo-real nature, streamed in the background.** The valley uses a 1.7 MB pack of CC0 photo-scanned assets in `public/assets/nature/` (see its `CREDITS.md`): Poly Haven rocks, ferns and ground/cliff textures, and ambientCG bark and leaves. It downloads only after 3D mode opens; until then a lightweight procedural version is shown. Koi, butterfly and flower patterns are painted on canvases in the browser.
 - **Procedural assets.** Geometry is built from primitives, and signs and screens are painted on canvases at load time, so no model or texture files are downloaded. Readable content opens in HTML panels rather than in 3D textures.
 - **Collisions** use a lightweight circle-against-box solver with wall sliding, which is far smaller than a physics engine for a flat floor plan.
 - **Performance**: instanced meshes for walls and trims, shared geometries and materials, a static shadow map rendered once, adaptive pixel ratio, render-on-demand while paused, and a lower "Performance" preset that is chosen automatically on phones and low-core devices. Everything is disposed on exit.
