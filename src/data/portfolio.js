@@ -71,10 +71,10 @@ export const PROJECTS = [
   },
   {
     title: "Dinosaur Explorer",
-    subtitle: "Interactive Prehistoric Discovery App",
+    subtitle: "Cinematic 3D Encyclopedia & First-Person Prehistoric World",
     description:
-      "Built an interactive web app to explore 50+ dinosaurs with search, diet and period filters, and detailed profiles including height, weight, and descriptions.",
-    tech: ["React", "JavaScript", "GitHub Pages"],
+      "Built a cinematic dinosaur encyclopedia covering 70 sourced species with credited Wikimedia Commons imagery, URL-synced search and filters, interactive animated 3D model viewers, and a to-scale compare tool for up to 4 species — plus a first-person Prehistoric World (desktop and touch controls, dinosaur behaviour AI, ambient audio) tuned with chunked culling, draw distances and adaptive quality.",
+    tech: ["React", "TypeScript", "three.js", "React Three Fiber", "MUI", "GitHub Pages"],
     href: "https://seliyamindula.github.io/Dinosaur-Explorer/",
   },
 ];
