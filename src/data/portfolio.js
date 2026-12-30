@@ -77,6 +77,14 @@ export const PROJECTS = [
     tech: ["React", "TypeScript", "three.js", "React Three Fiber", "MUI", "GitHub Pages"],
     href: "https://seliyamindula.github.io/Dinosaur-Explorer/",
   },
+  {
+    title: "Mangaly",
+    subtitle: "Digital Wedding Invitation Studio",
+    description:
+      "Built a JSON-driven wedding invitation platform where each wedding is one shareable link: four cinematic templates (intro video, wax-seal envelope reveal, night-sky and velvet covers), background music, a live countdown, add-to-calendar (ICS and Google), venue maps, photo galleries, and an RSVP that writes to Google Sheets through Apps Script — plus an editorial marketing site with live template demos and rich WhatsApp link previews.",
+    tech: ["React", "TypeScript", "Vite", "Framer Motion", "Vitest", "Vercel"],
+    href: "https://wedding-invitation-psi-fawn.vercel.app/",
+  },
 ];
 
 export const SKILL_GROUPS = [
